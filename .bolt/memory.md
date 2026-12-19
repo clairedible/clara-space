@@ -2,28 +2,28 @@
 
 ## Product intent & audience
 
-- Monorepo dikelola dengan Turborepo (`turbo build` di root), berisi beberapa paket: web, desktop, dan mobile.
-- Deployment melalui pipeline yang menginstal dependensi dengan **npm** (bukan Bun), termasuk langkah `npm ci`.
-- Fitur dalam pengerjaan: panel Settings (ikon gear di header) untuk toggle visibilitas tab: College, Board, Week, Monthly, Links — sudah teruji dan dipertahankan.
+- Monorepo with multiple packages: web, desktop, and mobile.
+- Deployment pipeline installs dependencies with **npm** (not Bun), including `npm ci`.
+- Features in progress: Settings panel (gear icon in header) with show/hide toggles for tabs: College, Board, Week, Monthly, Links — tested and retained.
 
 ## Brand personality & voice
 
-- (Belum ditetapkan.)
+- (Not yet established.)
 
 ## Visual design & UX direction
 
-- Header memuat ikon gear yang membuka panel settings dengan toggle show/hide per tab; visibilitas tab bersifat persisten dan sudah diuji.
+- Header gear icon opens a settings panel with per-tab show/hide toggles; tab visibility is persistent and tested.
 
 ## Decisions, constraints & rationale
 
-- **npm-only dependency declarations:** protokol versi `workspace:*` tidak didukung oleh instalasi npm di pipeline; gunakan format kompatibel npm (mis. `*`). Rationale: deployment gagal `command not found: turbo` karena npm menolak `workspace:*`, sehingga dependensi tak terinstal.
-- **Semua package.json wajib memiliki field `version`:** paket root dan web semula tanpa `version`, menyebabkan `npm ci` crash dengan error internal "Invalid Version". Keduanya sudah ditambahkan versi.
-- **Lockfile npm harus bersih:** lockfile lama korup (entri kosong) akibat instalasi Bun sebelumnya; dibuat ulang dari nol.
-- **Hapus sisa artefak Bun:** folder `packages/*/node_modules` peninggalan workspace Bun mengacaukan npm; dibersihkan sebelum instalasi bersih.
-- Build diverifikasi dengan simulasi persis jalur deployment: `npm ci` bersih lalu `turbo build` — web dan desktop sukses.
+- **Builds no longer depend on the turbo binary.** Deployment shells executed the native turbo binary as a shell script (`"foo(" must be followed by )` error), caused by the binary losing its execute permission / being misinterpreted in the deployment environment. Build now runs each package's build directly via npm workspaces (web and desktop individually) with equivalent results; verified via exact deployment-path simulation (`npm ci` clean install then build).
+- **npm-only dependency declarations:** `workspace:*` protocol is not supported by npm installs in the pipeline; use npm-compatible specifiers (e.g. `*`). Rationale: deployment failed `command not found: turbo` because npm rejected `workspace:*`, leaving dependencies uninstalled.
+- **All package.json files must have a `version` field:** root and web packages lacked it, crashing `npm ci` with "Invalid Version". Both fixed.
+- **Lockfile must be a clean npm lockfile:** a corrupted lockfile (empty entries) from a prior Bun install was regenerated from scratch.
+- **Remove Bun artifacts:** leftover `packages/*/node_modules` from Bun workspace usage confused npm; cleaned before fresh installs.
 
 ## Open questions & assumptions
 
-- Asumsi: protokol workspace khas Bun tidak dapat dipakai di mana pun di repo selama deployment memakai npm.
-- Belum diketahui apakah paket mobile build di pipeline (verifikasi hanya web + desktop); paket mobile adalah sumber asli referensi `workspace:*`.
-- Kemungkinan fitur khas Bun lain (lockfile, script) yang bisa merusak instalasi npm belum diperiksa menyeluruh.
+- Assumption: Bun-specific workspace protocols cannot be used anywhere in the repo while deployment uses npm.
+- Unknown whether the mobile package builds in the pipeline (only web + desktop verified); mobile was the original source of the `workspace:*` reference.
+- Other possible Bun-specific artifacts (lockfile, scripts) that could break npm installs have not been exhaustively audited.
