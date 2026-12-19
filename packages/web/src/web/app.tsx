@@ -8,6 +8,7 @@ import HtmlPreviewPage from "./pages/html-preview";
 import { Provider } from "./components/provider";
 import { Shell } from "./components/shell";
 import { PinLock } from "./components/pin-lock";
+import { HiddenTabRedirect } from "./components/hidden-tab-redirect";
 import { AgentFeedback, RunableBadge } from "@runablehq/website-runtime";
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
           <Route path="/html-preview/:id" component={HtmlPreviewPage} />
           <Route>
         <Shell>
+          <HiddenTabRedirect>
           <Switch>
             {/* College is the landing tab. */}
             <Route path="/">
@@ -38,6 +40,7 @@ function App() {
               <Redirect to="/college" />
             </Route>
           </Switch>
+          </HiddenTabRedirect>
         </Shell>
           </Route>
         </Switch>

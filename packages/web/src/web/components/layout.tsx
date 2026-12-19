@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ChevronRight, Lock, Palette, Sparkles } from "lucide-react";
+import { ChevronRight, Lock, Palette, Settings, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { lockApp } from "./pin-lock";
 import { SideRail } from "./side-rail";
@@ -9,10 +9,12 @@ import { pastel } from "../lib/palette";
 import { useCategories } from "../queries/categories";
 import { useSubjects } from "../queries/subjects";
 import { focusGroup, scrollToAnchor } from "../lib/scroll";
+import { useEnabledTabs } from "./tabs-context";
 
 interface LayoutProps {
   children: ReactNode;
   onManageThemes: () => void;
+  onOpenSettings: () => void;
 }
 
 /** A row inside a nav row's flyout: the mata kuliah / theme names. */
@@ -231,10 +233,11 @@ function HeaderTab({ tab, location }: { tab: NavTab; location: string }) {
   );
 }
 
-export function Layout({ children, onManageThemes }: LayoutProps) {
+export function Layout({ children, onManageThemes, onOpenSettings }: LayoutProps) {
   const [location] = useLocation();
   const categories = useCategories().data ?? [];
   const subjects = useSubjects().data ?? [];
+  const { isEnabled } = useEnabledTabs();
 
   /**
    * Everything the header can reach is built here, so a mata kuliah or a
@@ -242,7 +245,7 @@ export function Layout({ children, onManageThemes }: LayoutProps) {
    * while each College / Links subtab flies its own groups out to the side.
    * The side rail keeps the plain `TABS` — no group names there.
    */
-  const headerTabs: NavTab[] = TABS.map((tab) => {
+  const headerTabs: NavTab[] = TABS.filter((tab) => isEnabled(tab.to)).map((tab) => {
     if (tab.dynamic === "themes") {
       if (categories.length === 0) return tab;
       return {
@@ -289,7 +292,7 @@ export function Layout({ children, onManageThemes }: LayoutProps) {
 
   return (
     <div className="min-h-screen">
-      <SideRail tabs={TABS} onManageThemes={onManageThemes} />
+      <SideRail tabs={TABS.filter((tab) => isEnabled(tab.to))} onManageThemes={onManageThemes} />
 
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
@@ -318,6 +321,16 @@ export function Layout({ children, onManageThemes }: LayoutProps) {
           >
             <Palette className="size-4 text-primary" />
             <span className="hidden sm:inline">Themes</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            title="Settings"
+            aria-label="Open settings"
+            className="grid size-9 place-items-center rounded-full border border-border bg-white text-foreground/60 transition-colors hover:border-primary/50 hover:text-foreground"
+          >
+            <Settings className="size-4" />
           </button>
 
           <button

@@ -340,3 +340,18 @@ export const flowState = sqliteTable("flow_state", {
 });
 
 export type FlowState = typeof flowState.$inferSelect;
+
+/**
+ * Which header tabs are switched on. One row per tab; a missing row means the
+ * tab is enabled, so a fresh space starts with everything visible.
+ */
+export const tabSettings = sqliteTable("tab_settings", {
+  /** The tab's URL path, e.g. "/board". */
+  tabKey: text("tab_key").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export type TabSetting = typeof tabSettings.$inferSelect;

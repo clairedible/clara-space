@@ -17,6 +17,7 @@ import { routineSteps } from "./routes/routine-steps";
 import { star } from "./routes/star";
 import { flow } from "./routes/flow";
 import { auth } from "./routes/auth";
+import { settings } from "./routes/settings";
 
 export const router = {
   ping,
@@ -38,6 +39,7 @@ export const router = {
   star,
   flow,
   auth,
+  settings,
 };
 
 export type AppRouter = typeof router;
