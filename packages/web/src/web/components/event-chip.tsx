@@ -1,4 +1,4 @@
-import { Clock, MapPin, Sun } from "lucide-react";
+import { Clock, MapPin, StickyNote, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pastel } from "../lib/palette";
 import { formatTimeRange } from "../lib/date";
@@ -11,12 +11,15 @@ export function EventChip({
   onClick,
   showDate,
   dateLabel,
+  showNotes,
 }: {
   event: Event;
   category: Category | null | undefined;
   onClick: () => void;
   showDate?: boolean;
   dateLabel?: string;
+  /** Render the event's notes under the title (used on the Monthly grid). */
+  showNotes?: boolean;
 }) {
   const tone = pastel(category?.color ?? null);
   const allDay = !event.startTime;
@@ -56,6 +59,15 @@ export function EventChip({
       >
         {event.title}
       </p>
+      {showNotes && event.notes && (
+        <p
+          className="mt-0.5 flex items-start gap-1 text-[0.6rem] leading-snug font-medium opacity-80"
+          style={{ color: tone.ink }}
+        >
+          <StickyNote className="mt-[0.1rem] size-2.5 shrink-0" />
+          <span className="whitespace-pre-line">{event.notes}</span>
+        </p>
+      )}
       {event.location && (
         <p
           className="flex items-center gap-1 text-[0.6rem] font-medium opacity-75"

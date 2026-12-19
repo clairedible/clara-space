@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
   Check,
+  GripVertical,
   Loader2,
   Palette,
   Plus,
@@ -14,7 +13,7 @@ import { PASTELS, pastel } from "../lib/palette";
 import {
   useCreateCategory,
   useDeleteCategory,
-  useMoveCategory,
+  useReorderCategories,
   useUpdateCategory,
 } from "../queries/categories";
 import type { Category } from "../../api/database/schema";
@@ -35,11 +34,29 @@ export function ManageCategories({
   const create = useCreateCategory();
   const update = useUpdateCategory();
   const remove = useDeleteCategory();
-  const move = useMoveCategory();
+  const reorder = useReorderCategories();
 
   const [name, setName] = useState("");
   const [color, setColor] = useState(PASTELS[0].key);
   const [confirmId, setConfirmId] = useState<number | null>(null);
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [overId, setOverId] = useState<number | null>(null);
+  const dragIdRef = useRef<number | null>(null);
+
+  const dropOn = (targetId: number) => {
+    const from = dragIdRef.current;
+    setDragId(null);
+    setOverId(null);
+    dragIdRef.current = null;
+    if (from == null || from === targetId) return;
+    const ids = categories.map((c) => c.id);
+    const fromIndex = ids.indexOf(from);
+    const toIndex = ids.indexOf(targetId);
+    if (fromIndex === -1 || toIndex === -1) return;
+    ids.splice(fromIndex, 1);
+    ids.splice(toIndex, 0, from);
+    reorder.mutate({ ids });
+  };
 
   useEffect(() => {
     if (!open) {
@@ -69,11 +86,19 @@ export function ManageCategories({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-foreground/25 p-4 backdrop-blur-[2px] sm:items-center">
-      <div className="w-full max-w-lg animate-pop-in rounded-3xl border border-border bg-card p-5 card-soft">
-        <div className="mb-4 flex items-center gap-2">
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/25 p-3 backdrop-blur-[2px] sm:items-center sm:p-6"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="flex max-h-[92svh] w-full max-w-xl animate-pop-in flex-col overflow-hidden rounded-3xl border border-border bg-card card-soft sm:max-h-[86svh]">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-5 py-3.5">
           <Palette className="size-5 text-primary" />
           <h2 className="font-display text-xl font-extrabold">Themes</h2>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+            {categories.length}
+          </span>
           <button
             type="button"
             onClick={onClose}
@@ -84,16 +109,26 @@ export function ManageCategories({
           </button>
         </div>
 
-        <div className="mb-4 flex flex-col gap-2">
-          {categories.map((c, index) => (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+        <div className="flex flex-col gap-2">
+          {categories.map((c) => (
             <CategoryRow
               key={c.id}
               category={c}
               count={counts.get(c.id) ?? 0}
-              isFirst={index === 0}
-              isLast={index === categories.length - 1}
-              onMoveUp={() => move.mutate({ id: c.id, direction: "up" })}
-              onMoveDown={() => move.mutate({ id: c.id, direction: "down" })}
+              dragging={dragId === c.id}
+              dropTarget={overId === c.id && dragId !== c.id}
+              onDragStart={() => {
+                dragIdRef.current = c.id;
+                setDragId(c.id);
+              }}
+              onDragEnd={() => {
+                dragIdRef.current = null;
+                setDragId(null);
+                setOverId(null);
+              }}
+              onDragOver={() => setOverId(c.id)}
+              onDrop={() => dropOn(c.id)}
               confirming={confirmId === c.id}
               onConfirm={() => setConfirmId(c.id)}
               onCancelConfirm={() => setConfirmId(null)}
@@ -111,7 +146,9 @@ export function ManageCategories({
             </p>
           )}
         </div>
+        </div>
 
+        <div className="shrink-0 border-t border-border/70 bg-card px-5 pt-3 pb-4">
         <div className="rounded-2xl border border-dashed border-border p-3">
           <div className="mb-2 text-xs font-bold text-muted-foreground uppercase">
             New theme
@@ -145,10 +182,11 @@ export function ManageCategories({
           </div>
         </div>
 
-        <p className="mt-3 text-xs text-muted-foreground">
-          Use the ↑ ↓ buttons to reorder themes — the Board follows this order.
+        <p className="mt-2.5 text-xs text-muted-foreground">
+          Drag the dotted handle to reorder themes — the Board follows this order.
           Deleting a theme keeps its tasks — they move to “No theme”.
         </p>
+        </div>
       </div>
     </div>
   );
@@ -185,10 +223,12 @@ function ColorRow({
 function CategoryRow({
   category,
   count,
-  isFirst,
-  isLast,
-  onMoveUp,
-  onMoveDown,
+  dragging,
+  dropTarget,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDrop,
   confirming,
   onConfirm,
   onCancelConfirm,
@@ -198,10 +238,12 @@ function CategoryRow({
 }: {
   category: Category;
   count: number;
-  isFirst: boolean;
-  isLast: boolean;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
+  dragging: boolean;
+  dropTarget: boolean;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDragOver: () => void;
+  onDrop: () => void;
   confirming: boolean;
   onConfirm: () => void;
   onCancelConfirm: () => void;
@@ -212,6 +254,7 @@ function CategoryRow({
   const tone = pastel(category.color);
   const [name, setName] = useState(category.name);
   const [showColors, setShowColors] = useState(false);
+  const [grabbed, setGrabbed] = useState(false);
 
   useEffect(() => setName(category.name), [category.name]);
 
@@ -223,34 +266,45 @@ function CategoryRow({
 
   return (
     <div
-      className="rounded-2xl border p-2.5"
+      draggable={grabbed}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(category.id));
+        onDragStart();
+      }}
+      onDragEnd={() => {
+        setGrabbed(false);
+        onDragEnd();
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        onDragOver();
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setGrabbed(false);
+        onDrop();
+      }}
+      className={cn(
+        "rounded-2xl border p-2.5 transition-all",
+        dragging && "opacity-50",
+        dropTarget && "ring-2 ring-primary/70 ring-offset-1",
+      )}
       style={{ backgroundColor: tone.bg, borderColor: tone.border }}
     >
       <div className="flex items-center gap-2">
-        <div className="flex shrink-0 flex-col">
-          <button
-            type="button"
-            onClick={onMoveUp}
-            disabled={isFirst}
-            title="Move theme up"
-            aria-label="Move theme up"
-            className="grid h-4 w-5 place-items-center rounded-t-md hover:bg-white/70 disabled:opacity-30"
-            style={{ color: tone.ink }}
-          >
-            <ArrowUp className="size-3 stroke-[2.5]" />
-          </button>
-          <button
-            type="button"
-            onClick={onMoveDown}
-            disabled={isLast}
-            title="Move theme down"
-            aria-label="Move theme down"
-            className="grid h-4 w-5 place-items-center rounded-b-md hover:bg-white/70 disabled:opacity-30"
-            style={{ color: tone.ink }}
-          >
-            <ArrowDown className="size-3 stroke-[2.5]" />
-          </button>
-        </div>
+        <span
+          onMouseDown={() => setGrabbed(true)}
+          onTouchStart={() => setGrabbed(true)}
+          onMouseUp={() => setGrabbed(false)}
+          title="Drag to reorder"
+          aria-label="Drag to reorder theme"
+          className="grid size-6 shrink-0 cursor-grab place-items-center rounded-md hover:bg-white/70 active:cursor-grabbing"
+          style={{ color: tone.ink }}
+        >
+          <GripVertical className="size-4" />
+        </span>
         <button
           type="button"
           onClick={() => setShowColors((v) => !v)}

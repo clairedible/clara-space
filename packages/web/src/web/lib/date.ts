@@ -17,6 +17,16 @@ export function todayKey(): string {
 }
 
 export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Same order as DAY_NAMES — index 0 is Monday. */
+export const DAY_NAMES_LONG = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
 export const MONTH_NAMES = [
   "January",
   "February",

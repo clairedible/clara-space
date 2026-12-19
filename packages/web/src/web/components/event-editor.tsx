@@ -31,8 +31,8 @@ export function EventEditor({ draft, categories, onClose }: EventEditorProps) {
 
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(todayKey());
-  const [allDay, setAllDay] = useState(true);
-  const [start, setStart] = useState("09:00");
+  const [allDay, setAllDay] = useState(false);
+  const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [location, setLocation] = useState("");
@@ -48,7 +48,7 @@ export function EventEditor({ draft, categories, onClose }: EventEditorProps) {
       setTitle(draft.event.title);
       setDate(draft.event.date);
       setAllDay(!draft.event.startTime);
-      setStart(draft.event.startTime ?? "09:00");
+      setStart(draft.event.startTime ?? "");
       setEnd(draft.event.endTime ?? "");
       setCategoryId(draft.event.categoryId ?? null);
       setLocation(draft.event.location ?? "");
@@ -56,8 +56,8 @@ export function EventEditor({ draft, categories, onClose }: EventEditorProps) {
     } else {
       setTitle("");
       setDate(draft.date ?? todayKey());
-      setAllDay(true);
-      setStart("09:00");
+      setAllDay(false);
+      setStart("");
       setEnd("");
       setCategoryId(null);
       setLocation("");
@@ -85,7 +85,7 @@ export function EventEditor({ draft, categories, onClose }: EventEditorProps) {
     }
     let startTime: string | null = null;
     let endTime: string | null = null;
-    if (!allDay) {
+    if (!allDay && start.trim()) {
       if (!TIME_PATTERN.test(start)) {
         setError("Start time must look like 09:30 (24h).");
         return;
@@ -192,7 +192,7 @@ export function EventEditor({ draft, categories, onClose }: EventEditorProps) {
                 className="rounded-xl border border-border bg-white px-2.5 py-1.5 text-sm focus:border-primary/60"
               />
               <span className="text-xs text-muted-foreground">
-                End time is optional
+                Leave both empty to keep it timeless
               </span>
             </div>
           )}

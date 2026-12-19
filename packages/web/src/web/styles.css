@@ -133,3 +133,30 @@
 .animate-rise-in {
   animation: rise-in 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.animate-shake {
+  animation: shake 0.42s ease-in-out both;
+}
+
+/* Plain Board drag: feedback only during the gesture; no added symbols. */
+[data-nesting-target] { outline: 2px solid var(--primary); outline-offset: -2px; background: var(--primary-soft); }
+[data-nesting-dragging] { opacity: 0.55; }

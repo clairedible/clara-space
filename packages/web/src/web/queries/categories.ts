@@ -59,6 +59,28 @@ export function useMoveCategory() {
 }
 
 export function useReorderCategories() {
-  const invalidate = useInvalidateAll();
-  return useMutation(orpc.categories.reorder.mutationOptions({ onSuccess: invalidate }));
+  const queryClient = useQueryClient();
+  const key = orpc.categories.list.queryOptions().queryKey;
+  return useMutation(
+    orpc.categories.reorder.mutationOptions({
+      onMutate: async (input) => {
+        await queryClient.cancelQueries({ queryKey: key });
+        const prev = queryClient.getQueryData(key) as Category[] | undefined;
+        if (prev) {
+          const byId = new Map(prev.map((c) => [c.id, c]));
+          const next = input.ids
+            .map((id) => byId.get(id))
+            .filter((c): c is Category => Boolean(c))
+            .map((c, i) => ({ ...c, sortOrder: i }));
+          if (next.length === prev.length) queryClient.setQueryData(key, next);
+        }
+        return { prev };
+      },
+      onError: (_err, _input, ctx) => queryClient.setQueryData(key, ctx?.prev),
+      onSettled: () => {
+        queryClient.invalidateQueries({ queryKey: key });
+        queryClient.invalidateQueries({ queryKey: orpc.tasks.key() });
+      },
+    }),
+  );
 }
